@@ -409,7 +409,14 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
         <input type="file" id="fileInput" accept=".zip,application/zip,application/x-zip-compressed" hidden>
       </div>
 
-            <div class="field-block" id="iconBlock">
+            <div class="field-block" id="arm64Block">
+        <label class="check-row" for="arm64Input">
+          <input type="checkbox" id="arm64Input">
+          <span>بناء خفيف (arm64 فقط)</span>
+        </label>
+        <p class="help">ملف أصغر بيشتغل على الموبايلات الحديثة فقط. لو مقفول، البناء بيطلع لكل الأجهزة.</p>
+      </div>
+      <div class="field-block" id="iconBlock">
         <label class="label" for="iconInput">أيقونة التطبيق (اختياري)</label>
         <p class="help">صورة PNG مربعة. لو رفعتها هنستخدمها كأيقونة التطبيق بكل المقاسات ومعاها أيقونة تكيّفية. لو ما رفعتهاش، المشروع بيفضل بأيقونته الأصلية.</p>
         <input type="file" id="iconInput" accept="image/png" dir="ltr">
@@ -1110,6 +1117,12 @@ function pickIcon(f){
   img.onerror = function(){ if(info){ info.hidden = false; info.textContent = 'تعذّر قراءة الصورة.'; } };
   img.src = URL.createObjectURL(f);
 }
+async function putMarker(buildId, ext, text){
+  const path = "/repos/" + owner + "/" + repo + "/contents/upload/" + buildId + "." + ext;
+  const bytes = new TextEncoder().encode(text);
+  const content = toBase64(bytes.buffer);
+  await api(path, {method: "PUT", body: JSON.stringify({message: ext + " " + buildId, content: content, branch: DIST_REF})});
+}
 async function putIcon(buildId){
   if(!iconFile) return;
   const path = '/repos/' + owner + '/' + repo + '/contents/upload/' + buildId + '.png';
@@ -1244,6 +1257,7 @@ async function startBuild(){
   try{
     await putZip(id);
     await putIcon(id);
+    if(byId("arm64Input") && byId("arm64Input").checked) await putMarker(id, "arm64", "1");
     await dispatch(id);
     seq += 1;
     localStorage.setItem(LS.seq, String(seq));
