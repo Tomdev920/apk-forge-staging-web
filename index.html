@@ -1000,22 +1000,24 @@ async function ensureTenant(force){
     }
     if(!exists) throw new Error('tenant-slow');
   }
-  let distReady = false;
-  for(let attempt = 0; attempt < 6 && !distReady; attempt++){
-    try{ await api(base + '/git/ref/heads/' + DIST_REF); distReady = true; }
-    catch(e){
-      if(e.kind !== 'missing') throw e;
-      try{
-        const mainRes = await api(base + '/git/ref/heads/' + BUILD_REF);
-        const m = await mainRes.json();
-        await api(base + '/git/refs', {method: 'POST', body: JSON.stringify({ref: 'refs/heads/' + DIST_REF, sha: m.object.sha})});
-        distReady = true;
-      }catch(e2){
-        await new Promise(r => setTimeout(r, 2000));
+  for(const br of [DIST_REF, WV_BRANCH]){
+    let brReady = false;
+    for(let attempt = 0; attempt < 6 && !brReady; attempt++){
+      try{ await api(base + '/git/ref/heads/' + br); brReady = true; }
+      catch(e){
+        if(e.kind !== 'missing') throw e;
+        try{
+          const mainRes = await api(base + '/git/ref/heads/' + BUILD_REF);
+          const m = await mainRes.json();
+          await api(base + '/git/refs', {method: 'POST', body: JSON.stringify({ref: 'refs/heads/' + br, sha: m.object.sha})});
+          brReady = true;
+        }catch(e2){
+          await new Promise(r => setTimeout(r, 2000));
+        }
       }
     }
+    if(!brReady) throw new Error('tenant-slow');
   }
-  if(!distReady) throw new Error('tenant-slow');
   tenantReady = true;
   tenantInfo = {login: login, repo: TENANT_REPO};
   renderTenant();
@@ -2592,6 +2594,14 @@ async function wvStart(){
     completedAt: null, durationSeconds: null, runId: null, apkSize: null, htmlUrl: null, errorMessage: null
   };
   try{
+    $('wvBuildText').textContent = 'جارٍ تجهيز نسختك…';
+    try{ await ensureTenant(); }
+    catch(e){
+      showToast(e && e.message === 'tenant-slow'
+        ? 'GitHub اتأخر في تجهيز نسختك. استنى لحظة واضغط تاني.'
+        : errorText(e, 'tenant'), 'error');
+      return;
+    }
     if(kind !== 'url') await wvUpload(id, kind, selectedFile, target);
     if(selectedIcon) await wvUpload(id, 'png', selectedIcon, target, {label: 'جارٍ رفع الأيقونة'});
     progressPhase('wvUpload', 'جارٍ تشغيل البناء');
