@@ -327,6 +327,10 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
 .guide-card{margin-bottom:var(--space-4)}
 .guide-cta{display:inline-block;margin:0 0 var(--space-3);text-decoration:none}
 .guide-steps{margin:0;padding-inline-start:20px;font-size:13px;line-height:24px;color:var(--color-text-secondary)}
+.guide-fig{margin:var(--space-3) 0 0}
+.guide-fig img{display:block;width:100%;height:auto;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:#FFFFFF}
+.guide-fig figcaption{font-size:12px;line-height:20px;color:var(--color-text-muted);margin-block-start:6px}
+
 .queue-line{margin:var(--space-2) 0 0;font-size:12px;line-height:20px;color:var(--color-text-secondary)}
 /* ---------- status marks ---------- */
 .status-mark{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;flex:none;
@@ -471,7 +475,19 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
         <li>سيب أي صلاحية تانية زي ما هي، وبلاش تلمس Account permissions.</li>
         <li>اضغط <strong>Generate token</strong>، انسخ التوكن (بيظهر مرة واحدة)، والصقه في خانة GitHub Token.</li>
       </ol>
-      <p class="help">لمسح كل حاجة بعدين: امسح مستودع <code>apk-forge-build</code> من إعدادات حسابك (Settings ثم Danger zone ثم Delete this repository)، وامسح التوكن من نفس صفحة التوكنات.</p>
+      <figure class="guide-fig">
+        <img src="guide/step1.png" alt="صفحة إنشاء توكن جديد في GitHub: خانة الاسم، صاحب الصلاحية، ومدة الصلاحية" loading="lazy" width="800" height="580">
+        <figcaption>١. اكتب اسم للتوكن، وصاحب الصلاحية هو حسابك، والمدة ٣٠ يوم.</figcaption>
+      </figure>
+      <figure class="guide-fig">
+        <img src="guide/step2.png" alt="نفس الصفحة: All repositories مختار، والصلاحيات Administration وContents وActions كلها Read and write" loading="lazy" width="800" height="630">
+        <figcaption>٢. اختار All repositories، وخلي Administration وContents وActions على Read and write.</figcaption>
+      </figure>
+      <figure class="guide-fig">
+        <img src="guide/step3.png" alt="صفحة التوكن بعد الإنشاء مع تنبيه إنسخ التوكن الآن، وقيمة التوكن مخفية" loading="lazy" width="800" height="205">
+        <figcaption>٣. التوكن بيظهر مرة واحدة بس. انسخه على طول والصقه في خانة GitHub Token.</figcaption>
+      </figure>
+      <p class="help">الصور من صفحات GitHub الحقيقية، وأي حاجة شخصية فيها متشالة. لمسح كل حاجة بعدين: امسح مستودع <code>apk-forge-build</code> من إعدادات حسابك (Settings ثم Danger zone ثم Delete this repository)، وامسح التوكن من نفس صفحة التوكنات.</p>
     </section>
 <div class="field-block" id="arm64Block">
         <label class="check-row" for="arm64Input">
