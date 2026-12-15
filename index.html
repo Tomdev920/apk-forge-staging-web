@@ -679,13 +679,22 @@ async function ensureTenant(force){
     }
     if(!exists) throw new Error('tenant-slow');
   }
-  try{ await api(base + '/git/ref/heads/' + DIST_REF); }
-  catch(e){
-    if(e.kind !== 'missing') throw e;
-    const mainRes = await api(base + '/git/ref/heads/' + BUILD_REF);
-    const m = await mainRes.json();
-    await api(base + '/git/refs', {method: 'POST', body: JSON.stringify({ref: 'refs/heads/' + DIST_REF, sha: m.object.sha})});
+  let distReady = false;
+  for(let attempt = 0; attempt < 6 && !distReady; attempt++){
+    try{ await api(base + '/git/ref/heads/' + DIST_REF); distReady = true; }
+    catch(e){
+      if(e.kind !== 'missing') throw e;
+      try{
+        const mainRes = await api(base + '/git/ref/heads/' + BUILD_REF);
+        const m = await mainRes.json();
+        await api(base + '/git/refs', {method: 'POST', body: JSON.stringify({ref: 'refs/heads/' + DIST_REF, sha: m.object.sha})});
+        distReady = true;
+      }catch(e2){
+        await new Promise(r => setTimeout(r, 2000));
+      }
+    }
   }
+  if(!distReady) throw new Error('tenant-slow');
   tenantReady = true;
   tenantInfo = {login: login, repo: TENANT_REPO};
   renderTenant();
@@ -697,6 +706,7 @@ async function setupTenant(){
   btn.disabled = true; btn.textContent = 'جارٍ التجهيز…';
   try{
     await ensureTenant(true);
+    renderTenant();
     showToast('تم تجهيز نسختك. ارفع المشروع وابدأ البناء.', 'success');
   }catch(e){
     setTenantStatus(e && e.message === 'tenant-slow'
@@ -704,7 +714,6 @@ async function setupTenant(){
       : errorText(e, 'tenant'));
   }finally{
     btn.disabled = false; btn.textContent = old;
-    renderTenant();
   }
 }
 
