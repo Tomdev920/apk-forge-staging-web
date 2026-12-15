@@ -409,7 +409,13 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
         <input type="file" id="fileInput" accept=".zip,application/zip,application/x-zip-compressed" hidden>
       </div>
 
-      <div class="field-block">
+            <div class="field-block" id="iconBlock">
+        <label class="label" for="iconInput">أيقونة التطبيق (اختياري)</label>
+        <p class="help">صورة PNG مربعة. لو رفعتها هنستخدمها كأيقونة التطبيق بكل المقاسات ومعاها أيقونة تكيّفية. لو ما رفعتهاش، المشروع بيفضل بأيقونته الأصلية.</p>
+        <input type="file" id="iconInput" accept="image/png" dir="ltr">
+        <p class="help" id="iconInfo" hidden></p>
+      </div>
+<div class="field-block">
         <label class="label" for="tokenInput">GitHub Token</label>
         <p class="help" id="tokenHelp">أدخله مرة واحدة، وسيُحفظ على هذا الجهاز للمرات القادمة.</p>
         <div id="tokenEntry">
@@ -1086,6 +1092,30 @@ function toBase64(buf){
   for(let i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
   return btoa(bin);
 }
+let iconFile = null;
+function pickIcon(f){
+  iconFile = null;
+  const info = byId('iconInfo');
+  if(!f){ if(info){ info.hidden = true; info.textContent = ''; } return; }
+  if(f.type !== 'image/png'){ if(info){ info.hidden = false; info.textContent = 'لازم تكون الصورة PNG.'; } return; }
+  const img = new Image();
+  img.onload = function(){
+    if(img.width !== img.height){
+      if(info){ info.hidden = false; info.textContent = 'الصورة لازم تكون مربعة. المقاس الحالي ' + img.width + 'x' + img.height + '.'; }
+      return;
+    }
+    iconFile = f;
+    if(info){ info.hidden = false; info.textContent = 'الأيقونة جاهزة: ' + img.width + 'x' + img.height + '.'; }
+  };
+  img.onerror = function(){ if(info){ info.hidden = false; info.textContent = 'تعذّر قراءة الصورة.'; } };
+  img.src = URL.createObjectURL(f);
+}
+async function putIcon(buildId){
+  if(!iconFile) return;
+  const path = '/repos/' + owner + '/' + repo + '/contents/upload/' + buildId + '.png';
+  const content = toBase64(await iconFile.arrayBuffer());
+  await api(path, {method: 'PUT', body: JSON.stringify({message: 'icon ' + buildId, content, branch: DIST_REF})});
+}
 async function putZip(buildId){
   const path = '/repos/' + owner + '/' + repo + '/contents/upload/' + buildId + '.zip';
   const content = toBase64(await file.arrayBuffer());
@@ -1213,6 +1243,7 @@ async function startBuild(){
   };
   try{
     await putZip(id);
+    await putIcon(id);
     await dispatch(id);
     seq += 1;
     localStorage.setItem(LS.seq, String(seq));
@@ -1369,6 +1400,7 @@ $('btnDeleteToken').addEventListener('click', () => {
   });
 });
 $('btnBuild').addEventListener('click', startBuild);
+if(byId('iconInput')) byId('iconInput').addEventListener('change', function(e){ pickIcon(e.target.files && e.target.files[0]); });
 if(byId('btnTenant')) byId('btnTenant').addEventListener('click', setupTenant);
 $('btnRefresh').addEventListener('click', () => refreshBuilds(true));
 $('btnRetry').addEventListener('click', () => { listFailed = false; renderList(); refreshBuilds(true); });
