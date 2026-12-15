@@ -1345,7 +1345,6 @@ function favApply(){
   const want = prefix + FAV_TITLE;
   if(document.title !== want) document.title = want;
 }
-let favForce = null;
 function favSetForce(value){
   favForce = value;
   favApply();
