@@ -367,6 +367,8 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
   background:var(--color-error-bg);font-family:var(--font-mono);font-size:12px;line-height:18px;direction:ltr;text-align:left;
   white-space:pre-wrap;word-break:break-word;color:var(--color-text)}
 
+.fav-preview{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-block-start:var(--space-3)}
+.fav-preview-label{font-size:12px;color:var(--color-text-muted)}
 </style>
 </head>
 <body>
@@ -543,6 +545,13 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
         <span id="btnBuildText">ابدأ البناء</span>
       </button>
       <p class="queue-line" id="queueLine" hidden></p>
+      <div class="fav-preview" id="favPreview">
+        <span class="fav-preview-label">معاينة أيقونة التاب:</span>
+        <button type="button" class="chip" data-fav="idle">عادي</button>
+        <button type="button" class="chip" data-fav="running">جارٍ البناء</button>
+        <button type="button" class="chip" data-fav="success">نجح</button>
+        <button type="button" class="chip" data-fav="failed">فشل</button>
+      </div>
 
       <details class="advanced">
         <summary>
@@ -1305,6 +1314,7 @@ const FAV_BADGE_FAILED = '%3Ccircle cx=%2719.5%27 cy=%2719.5%27 r=%274.6%27 fill
 const FAV_TITLE = document.title;
 let favSuccessAcked = true;
 let favFailedAcked = true;
+let favForce = null;
 let favLastId = null;
 let favLastConclusion = null;
 function favNote(){
@@ -1318,6 +1328,7 @@ function favNote(){
   }
 }
 function favState(){
+  if(favForce) return favForce;
   if(builds.some(function(b){ return !isFinal(b); })) return 'running';
   const newest = builds && builds[0];
   if(newest && (newest.conclusion === 'failure' || newest.conclusion === 'timed_out') && !favFailedAcked) return 'failed';
@@ -1334,6 +1345,18 @@ function favApply(){
   const want = prefix + FAV_TITLE;
   if(document.title !== want) document.title = want;
 }
+let favForce = null;
+function favSetForce(value){
+  favForce = value;
+  favApply();
+  document.querySelectorAll('[data-fav]').forEach(function(btn){
+    btn.classList.toggle('is-on', btn.getAttribute('data-fav') === value);
+  });
+}
+document.querySelectorAll('[data-fav]').forEach(function(btn){
+  btn.addEventListener('click', function(){ favSetForce(btn.getAttribute('data-fav')); });
+});
+
 document.addEventListener('visibilitychange', function(){
   if(!document.hidden){ favSuccessAcked = true; favFailedAcked = true; favApply(); }
 });
