@@ -1216,9 +1216,15 @@ async function loadLogInto(det){
     }
     const head = logHeaderInfo(info.txt);
     const cls = classifyLog(info.txt);
-    const errHtml = cls.known
-      ? '<p class="err-known">' + esc(cls.ar) + '</p>'
-      : '<div class="err-raw"><span class="err-label">خطأ جديد مش في قائمة الأخطاء المعروفة — ابعت السطر ده على:</span>' + esc(cls.raw) + '</div>';
+    const card = det.closest('.build-item');
+    const cardErr = card ? card.querySelector('.bi-error, .bi-error-raw') : null;
+    const cardText = cardErr ? cardErr.textContent : '';
+    let errHtml = '';
+    if(cls.known){
+      if(cardText.indexOf(cls.ar) < 0) errHtml = '<p class="err-known">' + esc(cls.ar) + '</p>';
+    } else if(cardText.indexOf(cls.raw) < 0){
+      errHtml = '<div class="err-raw"><span class="err-label">خطأ جديد مش في قائمة الأخطاء المعروفة — ابعت السطر ده على:</span>' + esc(cls.raw) + '</div>';
+    }
     const stepHtml = head.step && head.step !== '-' ? '<p class="log-note inline">توقف عند خطوة: ' + esc(head.step) + '</p>' : '';
     body.innerHTML = errHtml +
       '<pre class="log-pre">' + esc(logBodyText(info.txt)) + '</pre>' +
