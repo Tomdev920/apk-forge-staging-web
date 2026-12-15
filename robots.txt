@@ -1,2 +1,4 @@
 User-agent: *
-Disallow: /
+Allow: /
+
+Sitemap: https://tomdev920.github.io/apk-forge-staging-web/sitemap.xml
