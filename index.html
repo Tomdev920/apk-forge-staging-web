@@ -338,10 +338,10 @@ body{
 .btn-danger:disabled{background:var(--color-disabled-bg);color:var(--color-disabled-text)}
 
 /* ---------- visitor copy + token guide ---------- */
-.tenant-card{grid-column:1/-1}
+.tenant-card{margin-block-start:var(--space-10)}
 .tenant-status{font-size:13px;line-height:22px;color:var(--color-text-secondary);margin:0 0 var(--space-3)}
 .privacy-note{margin:0 0 var(--space-4);padding:12px 16px;border-radius:14px;background:#F3F6F1;color:#3E4A3A;font-size:13px;line-height:22px;border:1px solid #DDE5D8}
-.guide-card{grid-column:1/-1}
+.guide-card{margin-block-start:var(--space-6)}
 .guide-cta{display:inline-block;margin:0 0 var(--space-3);text-decoration:none}
 .guide-steps{margin:0;padding-inline-start:20px;font-size:13px;line-height:24px;color:var(--color-text-secondary)}
 .guide-fig{margin:var(--space-3) 0 0}
@@ -468,7 +468,6 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
   </section>
 
   <div id="panelFlutter" role="tabpanel" aria-labelledby="tabFlutter">
-  <div class="grid">
     <section class="card tenant-card" id="tenantCard" aria-labelledby="tenantTitle">
       <div class="card-head">
         <h2 id="tenantTitle">نسختك من مستودع البناء</h2>
@@ -477,6 +476,7 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
       <p class="tenant-status" id="tenantStatus">لسه ما اتجهّزتش نسختك. اضغط الزر، وهنعمل نسخة من مستودع البناء في حسابك.</p>
       <button type="button" class="btn btn-primary" id="btnTenant">أنشئ نسختي</button>
     </section>
+  <div class="grid">
     <section class="card build-card" aria-labelledby="newBuildTitle">
       <div class="card-head">
         <h2 id="newBuildTitle">بناء جديد</h2>
@@ -575,38 +575,6 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
       </details>
     </section>
 
-    <section class="card guide-card" id="guideCard" aria-labelledby="guideTitle">
-      <div class="card-head">
-        <h2 id="guideTitle">محتاج توكن؟ الخطوات كاملة</h2>
-        <p>الصفحة بتحتاج توكن من حسابك على GitHub مرة واحدة بس، وبيتحفظ في المتصفح.</p>
-      </div>
-      <div class="privacy-note" role="note">
-        <strong>الخصوصية.</strong> ملف المشروع والـAPK بيتخزّنوا في حساب GitHub بتاعك، في مستودع <strong>خاص</strong> اسمه <strong>apk-forge-build</strong> بيعمله الموقع في حسابك. محدش تاني يقدر يوصله. عايز تمسحهم؟ امسح المستودع ده من إعدادات حسابك: Settings ثم Danger zone ثم Delete this repository، وبكده يتمسح كل حاجة فيه.
-      </div>
-      <a class="btn btn-primary guide-cta" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">افتح صفحة إنشاء التوكن في GitHub</a>
-      <ol class="guide-steps">
-        <li><strong>Token name:</strong> أي اسم، مثلاً <code>apk-builder</code>.</li>
-        <li><strong>Expiration:</strong> مدة قصيرة، مثلاً 30 يوم.</li>
-        <li><strong>Resource owner:</strong> حسابك الشخصي.</li>
-        <li><strong>Repository access:</strong> اختار <code>All repositories</code>.</li>
-        <li><strong>Permissions</strong> ثم Repository permissions: فعّل <code>Administration</code> و<code>Contents</code> و<code>Actions</code> كلهم على <code>Read and write</code>.</li>
-        <li>سيب أي صلاحية تانية زي ما هي، وبلاش تلمس Account permissions.</li>
-        <li>اضغط <strong>Generate token</strong>، انسخ التوكن (بيظهر مرة واحدة)، والصقه في خانة GitHub Token.</li>
-      </ol>
-      <figure class="guide-fig">
-        <img src="guide/step1.png" alt="صفحة إنشاء توكن جديد في GitHub: خانة الاسم، صاحب الصلاحية، ومدة الصلاحية" loading="lazy" width="800" height="580">
-        <figcaption>١. اكتب اسم للتوكن، وصاحب الصلاحية هو حسابك، والمدة ٣٠ يوم.</figcaption>
-      </figure>
-      <figure class="guide-fig">
-        <img src="guide/step2.png" alt="نفس الصفحة: All repositories مختار، والصلاحيات Administration وContents وActions كلها Read and write" loading="lazy" width="800" height="630">
-        <figcaption>٢. اختار All repositories، وخلي Administration وContents وActions على Read and write.</figcaption>
-      </figure>
-      <figure class="guide-fig">
-        <img src="guide/step3.png" alt="صفحة التوكن بعد الإنشاء مع تنبيه إنسخ التوكن الآن، وقيمة التوكن مخفية" loading="lazy" width="800" height="205">
-        <figcaption>٣. التوكن بيظهر مرة واحدة بس. انسخه على طول والصقه في خانة GitHub Token.</figcaption>
-      </figure>
-      <p class="help">الصور من صفحات GitHub الحقيقية، وأي حاجة شخصية فيها متشالة. لمسح كل حاجة بعدين: امسح مستودع <code>apk-forge-build</code> من إعدادات حسابك (Settings ثم Danger zone ثم Delete this repository)، وامسح التوكن من نفس صفحة التوكنات.</p>
-    </section>
     <section class="card list-card" aria-labelledby="buildsTitle">
       <div class="card-head list-head">
         <div>
@@ -640,6 +608,39 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
       <p class="sr-only" id="liveRegion" aria-live="polite"></p>
     </section>
   </div>
+
+    <section class="card guide-card" id="guideCard" aria-labelledby="guideTitle">
+      <div class="card-head">
+        <h2 id="guideTitle">محتاج توكن؟ الخطوات كاملة</h2>
+        <p>الصفحة بتحتاج توكن من حسابك على GitHub مرة واحدة بس، وبيتحفظ في المتصفح.</p>
+      </div>
+      <div class="privacy-note" role="note">
+        <strong>الخصوصية.</strong> ملف المشروع والـAPK بيتخزّنوا في حساب GitHub بتاعك، في مستودع <strong>خاص</strong> اسمه <strong>apk-forge-build</strong> بيعمله الموقع في حسابك. محدش تاني يقدر يوصله. عايز تمسحهم؟ امسح المستودع ده من إعدادات حسابك: Settings ثم Danger zone ثم Delete this repository، وبكده يتمسح كل حاجة فيه.
+      </div>
+      <a class="btn btn-primary guide-cta" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">افتح صفحة إنشاء التوكن في GitHub</a>
+      <ol class="guide-steps">
+        <li><strong>Token name:</strong> أي اسم، مثلاً <code>apk-builder</code>.</li>
+        <li><strong>Expiration:</strong> مدة قصيرة، مثلاً 30 يوم.</li>
+        <li><strong>Resource owner:</strong> حسابك الشخصي.</li>
+        <li><strong>Repository access:</strong> اختار <code>All repositories</code>.</li>
+        <li><strong>Permissions</strong> ثم Repository permissions: فعّل <code>Administration</code> و<code>Contents</code> و<code>Actions</code> كلهم على <code>Read and write</code>.</li>
+        <li>سيب أي صلاحية تانية زي ما هي، وبلاش تلمس Account permissions.</li>
+        <li>اضغط <strong>Generate token</strong>، انسخ التوكن (بيظهر مرة واحدة)، والصقه في خانة GitHub Token.</li>
+      </ol>
+      <figure class="guide-fig">
+        <img src="guide/step1.png" alt="صفحة إنشاء توكن جديد في GitHub: خانة الاسم، صاحب الصلاحية، ومدة الصلاحية" loading="lazy" width="800" height="580">
+        <figcaption>١. اكتب اسم للتوكن، وصاحب الصلاحية هو حسابك، والمدة ٣٠ يوم.</figcaption>
+      </figure>
+      <figure class="guide-fig">
+        <img src="guide/step2.png" alt="نفس الصفحة: All repositories مختار، والصلاحيات Administration وContents وActions كلها Read and write" loading="lazy" width="800" height="630">
+        <figcaption>٢. اختار All repositories، وخلي Administration وContents وActions على Read and write.</figcaption>
+      </figure>
+      <figure class="guide-fig">
+        <img src="guide/step3.png" alt="صفحة التوكن بعد الإنشاء مع تنبيه إنسخ التوكن الآن، وقيمة التوكن مخفية" loading="lazy" width="800" height="205">
+        <figcaption>٣. التوكن بيظهر مرة واحدة بس. انسخه على طول والصقه في خانة GitHub Token.</figcaption>
+      </figure>
+      <p class="help">الصور من صفحات GitHub الحقيقية، وأي حاجة شخصية فيها متشالة. لمسح كل حاجة بعدين: امسح مستودع <code>apk-forge-build</code> من إعدادات حسابك (Settings ثم Danger zone ثم Delete this repository)، وامسح التوكن من نفس صفحة التوكنات.</p>
+    </section>
   </div>
 
   <div class="grid" id="panelWeb" role="tabpanel" aria-labelledby="tabWeb" hidden>
