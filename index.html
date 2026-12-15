@@ -1130,7 +1130,7 @@ async function dispatch(buildId){
 async function findRun(buildId){
   const r = await api('/repos/' + owner + '/' + repo + '/actions/runs?per_page=30&t=' + Date.now());
   const j = await r.json();
-  return (j.workflow_runs || []).find(w => (w.display_title || '').trim() === 'build-' + buildId) || null;
+  return (j.workflow_runs || []).find(w => { const t = (w.display_title || '').trim(); return t === 'build-' + buildId || t === 'staging-build-' + buildId || t.endsWith('-' + buildId); }) || null;
 }
 async function loadSteps(b){
   try{
