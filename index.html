@@ -369,6 +369,12 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
 
 .fav-preview{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-block-start:var(--space-3)}
 .fav-preview-label{font-size:12px;color:var(--color-text-muted)}
+.upload-progress{margin-block-start:var(--space-3)}
+.upload-bar{height:8px;border-radius:999px;background:var(--color-surface-sunken);overflow:hidden}
+.upload-fill{height:100%;width:0;border-radius:999px;background:var(--color-accent);transition:width 180ms linear}
+.upload-text{margin:6px 0 0;font-size:12px;line-height:20px;color:var(--color-text-secondary)}
+.upload-fill.is-indeterminate{width:100%;animation:indetGlow 1.3s ease-in-out infinite}
+@keyframes indetGlow{0%,100%{opacity:.45}50%{opacity:1}}
 </style>
 </head>
 <body>
@@ -544,6 +550,10 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 3 14 9-14 9V3z"/></svg>
         <span id="btnBuildText">ابدأ البناء</span>
       </button>
+      <div class="upload-progress" id="uploadProgress" hidden>
+        <div class="upload-bar" id="uploadBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="تقدم رفع ملف المشروع"><div class="upload-fill" id="uploadFill"></div></div>
+        <p class="upload-text" id="uploadText" aria-live="polite"></p>
+      </div>
       <p class="queue-line" id="queueLine" hidden></p>
       <div class="fav-preview" id="favPreview">
         <span class="fav-preview-label">معاينة أيقونة التاب:</span>
@@ -1502,11 +1512,107 @@ async function putIcon(buildId){
   const content = toBase64(await iconFile.arrayBuffer());
   await api(path, {method: 'PUT', body: JSON.stringify({message: 'icon ' + buildId, content, branch: DIST_REF})});
 }
+function progressEls(prefix){
+  return {
+    box: $(prefix + 'Progress'),
+    bar: $(prefix + 'Bar'),
+    fill: $(prefix + 'Fill'),
+    text: $(prefix + 'Text')
+  };
+}
+function progressShow(prefix, label, fileBytes){
+  const el = progressEls(prefix);
+  if(!el.box) return;
+  el.box.hidden = false;
+  el.fill.classList.remove('is-indeterminate');
+  el.fill.style.width = '0%';
+  el.bar.setAttribute('aria-valuenow', '0');
+  el.text.textContent = label + (fileBytes ? '… ٠٪ — ٠ من ' + fmtSize(fileBytes) : '…');
+}
+function progressSet(prefix, label, loaded, total, fileBytes){
+  const el = progressEls(prefix);
+  if(!el.box || el.box.hidden) return;
+  el.fill.classList.remove('is-indeterminate');
+  const pct = total ? Math.max(0, Math.min(100, Math.round((loaded / total) * 100))) : 0;
+  const sent = total && fileBytes ? Math.min(fileBytes, Math.round((loaded / total) * fileBytes)) : 0;
+  el.fill.style.width = pct + '%';
+  el.bar.setAttribute('aria-valuenow', String(pct));
+  el.text.textContent = fileBytes
+    ? label + '… ' + ar(pct) + '٪ — ' + fmtSize(sent) + ' من ' + fmtSize(fileBytes)
+    : label + '… ' + ar(pct) + '٪';
+}
+function progressPhase(prefix, label){
+  const el = progressEls(prefix);
+  if(!el.box) return;
+  el.box.hidden = false;
+  el.fill.classList.add('is-indeterminate');
+  el.fill.style.width = '100%';
+  el.bar.setAttribute('aria-valuenow', '0');
+  el.text.textContent = label + '…';
+}
+function progressHide(prefix){
+  const el = progressEls(prefix);
+  if(!el.box) return;
+  el.box.hidden = true;
+  el.fill.classList.remove('is-indeterminate');
+  el.fill.style.width = '0%';
+  el.bar.setAttribute('aria-valuenow', '0');
+  el.text.textContent = '';
+}
+function readBase64(fileObj){
+  return new Promise(function(resolve, reject){
+    const reader = new FileReader();
+    reader.onload = function(){
+      const result = String(reader.result || '');
+      const comma = result.indexOf(',');
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.onerror = function(){ reject(reader.error || new Error('read failed')); };
+    reader.readAsDataURL(fileObj);
+  });
+}
+
+function uploadBody(path, body, onProgress){
+  return new Promise(function(resolve, reject){
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', 'https://api.github.com' + path, true);
+    xhr.setRequestHeader('Authorization', 'Bearer ' + token());
+    xhr.setRequestHeader('Accept', 'application/vnd.github+json');
+    xhr.setRequestHeader('X-GitHub-Api-Version', '2022-11-28');
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    if(xhr.upload){
+      xhr.upload.onprogress = function(e){ if(e.lengthComputable && onProgress) onProgress(e.loaded, e.total); };
+    }
+    xhr.onload = function(){
+      if(xhr.status >= 200 && xhr.status < 300){ resolve(xhr.responseText); return; }
+      let detail = '';
+      try{ detail = (JSON.parse(xhr.responseText) || {}).message || ''; }catch(e){}
+      const err = new Error(detail || ('HTTP ' + xhr.status));
+      err.status = xhr.status; err.detail = detail;
+      err.kind = xhr.status === 401 ? 'auth'
+        : xhr.status === 403 ? (/rate limit/i.test(detail) ? 'rate' : 'forbidden')
+        : xhr.status === 404 ? 'missing' : 'other';
+      reject(err);
+    };
+    xhr.onerror = function(){ const err = new Error('network'); err.kind = 'network'; reject(err); };
+    xhr.ontimeout = xhr.onerror;
+    xhr.send(body);
+  });
+}
 async function putZip(buildId){
   const path = '/repos/' + owner + '/' + repo + '/contents/upload/' + buildId + '.zip';
-  const content = toBase64(await file.arrayBuffer());
-  await api(path, {method: 'PUT', body: JSON.stringify({message: 'upload ' + buildId, content, branch: DIST_REF})});
+  const fileBytes = file.size || 0;
+  progressPhase('upload', 'تجهيز الملف');
+  const content = await readBase64(file);
+  progressShow('upload', 'جارٍ رفع المشروع', fileBytes);
+  const body = JSON.stringify({message: 'upload ' + buildId, content: content, branch: DIST_REF});
+  try{
+    await uploadBody(path, body, function(loaded, total){ progressSet('upload', 'جارٍ رفع المشروع', loaded, total, fileBytes); });
+  }finally{
+    progressHide('upload');
+  }
 }
+
 async function dispatch(buildId){
   await api('/repos/' + owner + '/' + repo + '/actions/workflows/' + WORKFLOW + '/dispatches', {
     method: 'POST',
@@ -1633,9 +1739,11 @@ async function startBuild(){
   };
   try{
     await putZip(id);
-    await putIcon(id);
+    progressPhase('upload', 'جارٍ رفع الأيقونة');
+    try{ await putIcon(id); } finally {}
     if(byId("arm64Input") && byId("arm64Input").checked) await putMarker(id, "arm64", "1");
-    await dispatch(id);
+    progressPhase('upload', 'جارٍ تشغيل البناء');
+    try{ await dispatch(id); } finally { progressHide('upload'); }
     seq += 1;
     localStorage.setItem(LS.seq, String(seq));
     builds.unshift(b);
