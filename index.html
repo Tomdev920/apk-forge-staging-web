@@ -326,6 +326,7 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
 .guide-card{margin-bottom:var(--space-4)}
 .guide-cta{display:inline-block;margin:0 0 var(--space-3);text-decoration:none}
 .guide-steps{margin:0;padding-inline-start:20px;font-size:13px;line-height:24px;color:var(--color-text-secondary)}
+.queue-line{margin:var(--space-2) 0 0;font-size:12px;line-height:20px;color:var(--color-text-secondary)}
 </style>
 </head>
 <body>
@@ -489,6 +490,7 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 3 14 9-14 9V3z"/></svg>
         <span id="btnBuildText">ابدأ البناء</span>
       </button>
+      <p class="queue-line" id="queueLine" hidden></p>
 
       <details class="advanced">
         <summary>
@@ -1114,12 +1116,31 @@ function setListFilter(f){
   });
   renderList();
 }
+function renderQueueLine(){
+  const el = byId("queueLine");
+  if(!el) return;
+  const active = builds.filter(function(b){ return !isFinal(b); }).sort(function(a,b){ return (a.createdAt||0) - (b.createdAt||0); });
+  if(!active.length){ el.hidden = true; el.textContent = ""; return; }
+  const cur = active[0];
+  let stepName = "في الانتظار";
+  if(cur.status === "in_progress" && cur.steps){
+    const i = cur.steps.findIndex(function(s){ return s === "active"; });
+    if(i >= 0) stepName = STEP_LABELS[i];
+  }
+  const started = cur.startedAt || cur.createdAt || Date.now();
+  const mins = Math.max(0, Math.round((Date.now() - started) / 60000));
+  let txt = "شغّال الآن: بناء رقم " + ar(cur.buildNumber) + " — " + stepName + " — منذ " + fmtDur(mins * 60);
+  if(active.length > 1) txt += " · في الانتظار بعده: " + ar(active.length - 1);
+  el.textContent = txt;
+  el.hidden = false;
+}
 function renderList(){
   const list = $('buildList');
   const filtered = builds.filter(matchesFilter);
   const visible = showAll ? filtered : filtered.slice(0, MAX_VISIBLE);
   list.innerHTML = visible.map(renderItem).join('');
   $('buildCount').textContent = countText(builds.length);
+  renderQueueLine();
   $('listEmpty').hidden = builds.length > 0 || listFailed;
   $('listError').hidden = !(listFailed && builds.length === 0);
   const notice = $('listNotice');
