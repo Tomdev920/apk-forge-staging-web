@@ -317,6 +317,8 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
   .bi-head{gap:var(--space-2)}
   .list-tools{width:100%;justify-content:space-between}
 }
+.tenant-card{margin-bottom:var(--space-4)}
+.tenant-status{font-size:13px;line-height:22px;color:var(--color-text-secondary);margin:0 0 var(--space-3)}
 </style>
 </head>
 <body>
@@ -361,6 +363,14 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
   </section>
 
   <div class="grid">
+    <section class="card tenant-card" id="tenantCard" aria-labelledby="tenantTitle">
+      <div class="card-head">
+        <h2 id="tenantTitle">نسختك من مستودع البناء</h2>
+        <p>الصفحة دي بتشتغل على نسخة من مستودع البناء في حساب GitHub بتاعك. التوكن بتاعك بيفضل في المتصفح وبيتبعت لـ GitHub بس، ومش بيتكتب في أي مستودع.</p>
+      </div>
+      <p class="tenant-status" id="tenantStatus">لسه ما اتجهّزتش نسختك.</p>
+      <button type="button" class="btn btn-primary" id="btnTenant">أنشئ نسختي</button>
+    </section>
     <section class="card build-card" aria-labelledby="newBuildTitle">
       <div class="card-head">
         <h2 id="newBuildTitle">بناء جديد</h2>
@@ -511,6 +521,9 @@ const DEFAULT_REPO = 'apk-forge-staging';
 const BUILD_REF = 'main';
 const DIST_REF = 'dist';
 const WORKFLOW = 'build.yml';
+const TEMPLATE_OWNER = 'Tomdev920';
+const TEMPLATE_REPO = 'apk-forge-tenant-template';
+const TENANT_REPO = 'apk-forge-build';
 const APK_PATH = 'app-release.apk';
 const POLL_MS = 5000;
 const MAX_VISIBLE = 10;
@@ -621,6 +634,78 @@ function errorText(err, ctx){
     ? 'لم نعثر على Workflow البناء في GitHub. تأكد من إعدادات المشروع ثم حاول مرة أخرى.'
     : 'تعذّر العثور على المستودع أو الملف المطلوب على GitHub. راجع الإعدادات المتقدمة.';
   return 'تعذّر بدء البناء. لم تُنشأ عملية جديدة، ويمكنك المحاولة مرة أخرى.';
+}
+
+/* ============ نسخة الزائر ============ */
+let tenantReady = false;
+let tenantInfo = null;
+function byId(id){ return document.getElementById(id); }
+function setTenantStatus(msg){ const el = byId('tenantStatus'); if(el) el.textContent = msg; }
+function renderTenant(){
+  const card = byId('tenantCard');
+  if(!card) return;
+  const ok = !!(tenantInfo && tenantReady);
+  const status = byId('tenantStatus');
+  if(status){
+    status.innerHTML = ok
+      ? 'نسختك جاهزة على حساب <strong>' + esc(tenantInfo.login) + '</strong> باسم <strong>' + esc(tenantInfo.repo) + '</strong>. كل بناء بيتشغّل هناك، وعداد الدقائق على حسابك.'
+      : 'لسه ما اتجهّزتش نسختك. اضغط الزر، وهنعمل نسخة من مستودع البناء في حسابك.';
+  }
+  const btn = byId('btnTenant');
+  if(btn){ btn.textContent = ok ? 'تحديث النسخة' : 'أنشئ نسختي'; btn.hidden = ok; }
+}
+async function ensureTenant(force){
+  if(tenantReady && !force && tenantInfo) return tenantInfo;
+  const userRes = await api('/user');
+  const u = await userRes.json();
+  const login = u.login;
+  owner = login;
+  repo = TENANT_REPO;
+  localStorage.setItem(LS.owner, owner);
+  localStorage.setItem(LS.repo, repo);
+  const base = '/repos/' + login + '/' + TENANT_REPO;
+  let exists = true;
+  try{ await api(base); }
+  catch(e){ if(e.kind === 'missing'){ exists = false; } else { throw e; } }
+  if(!exists){
+    setTenantStatus('بنعمل نسختك من مستودع البناء في حسابك…');
+    await api('/repos/' + TEMPLATE_OWNER + '/' + TEMPLATE_REPO + '/generate', {
+      method: 'POST',
+      body: JSON.stringify({owner: login, name: TENANT_REPO, private: true, description: 'نسختك من مستودع بناء APK'})
+    });
+    for(let i = 0; i < 20 && !exists; i++){
+      await new Promise(r => setTimeout(r, 1500));
+      try{ await api(base); exists = true; }catch(e){}
+    }
+    if(!exists) throw new Error('tenant-slow');
+  }
+  try{ await api(base + '/git/ref/heads/' + DIST_REF); }
+  catch(e){
+    if(e.kind !== 'missing') throw e;
+    const mainRes = await api(base + '/git/ref/heads/' + BUILD_REF);
+    const m = await mainRes.json();
+    await api(base + '/git/refs', {method: 'POST', body: JSON.stringify({ref: 'refs/heads/' + DIST_REF, sha: m.object.sha})});
+  }
+  tenantReady = true;
+  tenantInfo = {login: login, repo: TENANT_REPO};
+  renderTenant();
+  return tenantInfo;
+}
+async function setupTenant(){
+  const btn = byId('btnTenant');
+  const old = btn.textContent;
+  btn.disabled = true; btn.textContent = 'جارٍ التجهيز…';
+  try{
+    await ensureTenant(true);
+    showToast('تم تجهيز نسختك. ارفع المشروع وابدأ البناء.', 'success');
+  }catch(e){
+    setTenantStatus(e && e.message === 'tenant-slow'
+      ? 'GitHub اتأخر في إنشاء النسخة. استنى لحظة واضغط تاني.'
+      : errorText(e, 'tenant'));
+  }finally{
+    btn.disabled = false; btn.textContent = old;
+    renderTenant();
+  }
 }
 
 /* ============ فحص ملف ZIP ============ */
@@ -832,6 +917,7 @@ async function saveToken(){
     }
     renderToken();
     showToast('تم حفظ التوكن على هذا الجهاز.', 'success');
+    ensureTenant().catch(function(){});
   }catch(e){
     setTokenError(e.kind === 'network'
       ? 'تعذّر الاتصال بـ GitHub للتحقق من التوكن. تحقق من اتصالك ثم حاول مرة أخرى.'
@@ -1096,6 +1182,17 @@ async function startBuild(){
   if(!file){ showToast('اختر ملف ZIP أولًا.', 'error'); $('dropzone').focus(); return; }
   if(!token()){ showToast('احفظ GitHub Token أولًا.', 'error'); $('tokenInput').focus(); return; }
   startingBuild = true;
+  byId('btnBuildText').textContent = 'جارٍ تجهيز نسختك…';
+  try{ await ensureTenant(); }
+  catch(e){
+    startingBuild = false;
+    byId('btnBuildText').textContent = 'ابدأ البناء';
+    updateReadiness();
+    showToast(e && e.message === 'tenant-slow'
+      ? 'GitHub اتأخر في إنشاء نسختك. استنى لحظة واضغط تاني.'
+      : errorText(e, 'tenant'), 'error');
+    return;
+  }
   $('btnBuildText').textContent = 'جارٍ بدء البناء…';
   updateReadiness();
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1263,6 +1360,7 @@ $('btnDeleteToken').addEventListener('click', () => {
   });
 });
 $('btnBuild').addEventListener('click', startBuild);
+if(byId('btnTenant')) byId('btnTenant').addEventListener('click', setupTenant);
 $('btnRefresh').addEventListener('click', () => refreshBuilds(true));
 $('btnRetry').addEventListener('click', () => { listFailed = false; renderList(); refreshBuilds(true); });
 $('btnMore').addEventListener('click', () => { showAll = true; renderList(); });
